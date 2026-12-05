@@ -100,13 +100,18 @@ fs.mkdirSync(buildDir, { recursive: true });
 
 // For Worker build, output the complete registry to routes-worker.js.
 // For regular build, output all files
+// 生产路由表剔除测试命名空间，单元测试仍从完整的 JSON 索引读取夹具。
+const runtimeNamespaces = { ...namespaces };
+if (process.env.RSSHUB_TEST_FIXTURES !== 'true') {
+    delete runtimeNamespaces.test;
+}
 if (isWorkerBuild) {
-    fs.writeFileSync(path.join(__dirname, '../../assets/build/routes-worker.js'), `export default ${JSON.stringify(namespaces, null, 2)}`.replaceAll(/"module": "(.*)"\n/g, '"module": $1\n'));
+    fs.writeFileSync(path.join(__dirname, '../../assets/build/routes-worker.js'), `export default ${JSON.stringify(runtimeNamespaces, null, 2)}`.replaceAll(/"module": "(.*)"\n/g, '"module": $1\n'));
 } else {
     fs.writeFileSync(path.join(__dirname, '../../assets/build/radar-rules.json'), JSON.stringify(radar, null, 2));
     fs.writeFileSync(path.join(__dirname, '../../assets/build/radar-rules.js'), `(${toSource(radar)})`);
     fs.writeFileSync(path.join(__dirname, '../../assets/build/maintainers.json'), JSON.stringify(maintainers, null, 2));
     fs.writeFileSync(path.join(__dirname, '../../assets/build/routes.json'), JSON.stringify(namespaces, null, 2));
-    fs.writeFileSync(path.join(__dirname, '../../assets/build/routes.js'), `export default ${JSON.stringify(namespaces, null, 2)}`.replaceAll(/"module": "(.*)"\n/g, '"module": $1\n'));
+    fs.writeFileSync(path.join(__dirname, '../../assets/build/routes.js'), `export default ${JSON.stringify(runtimeNamespaces, null, 2)}`.replaceAll(/"module": "(.*)"\n/g, '"module": $1\n'));
     fs.writeFileSync(path.join(__dirname, '../../assets/build/route-paths.ts'), routePathsType);
 }

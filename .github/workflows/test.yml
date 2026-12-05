@@ -45,8 +45,8 @@ jobs:
             - parallel:
                   - name: Build routes
                     run: pnpm build
-                  - name: Build worker
-                    run: pnpm worker-build
+                  - name: Build worker with integration fixtures
+                    run: pnpm exec cross-env RSSHUB_TEST_FIXTURES=true pnpm worker-build
             - name: Test all and generate coverage
               run: pnpm run vitest:coverage --reporter=github-actions
               env:
