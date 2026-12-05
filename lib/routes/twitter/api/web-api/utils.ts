@@ -13,13 +13,13 @@ import proxy from '@/utils/proxy';
 
 import { getClientTransactionId } from './client-transaction-id';
 import { baseUrl, bearerToken, gqlFeatures, gqlMap, thirdPartySupportedAPI } from './constants';
-// import login from './login';
 
 export type ApiParams = Record<string, string | number | boolean | undefined>;
 
 const isWorkerRuntime = 'WebSocketPair' in globalThis;
 let authTokenIndex = 0;
 
+// 为 X 请求准备会话 Cookie，并按运行环境选择获取方式。
 const token2Cookie = async (token) => {
     const c = await cache.get(`twitter:cookie-worker-v2:${token}`);
     if (c) {
@@ -67,6 +67,7 @@ const token2Cookie = async (token) => {
 
 const lockPrefix = 'twitter:lock-token1:';
 
+// 轮换可用的授权令牌并避开暂时锁定的凭据。
 const getAuth = async (retry: number) => {
     if (!config.twitter.authToken?.length || retry <= 0) {
         return;
@@ -89,6 +90,7 @@ const getAuth = async (retry: number) => {
     };
 };
 
+// 构造并发送 X 接口请求，处理分页所用的认证与重试。
 export const twitterGot = async (
     url,
     params,
@@ -253,12 +255,14 @@ export const twitterGot = async (
     return responseData;
 };
 
+// 按时间线响应结构取出推文和分页游标。
 export const paginationTweets = async (endpoint: string, userId: number | undefined, variables: ApiParams, path?: string[]) => {
     const params = {
         variables: JSON.stringify({ ...variables, userId }),
         features: JSON.stringify(gqlFeatures[endpoint]),
     };
 
+    // 取得并缓存当前分页请求的响应。
     const fetchData = async () => {
         if (config.twitter.thirdPartyApi && thirdPartySupportedAPI.includes(endpoint)) {
             const { data } = await ofetch(`${config.twitter.thirdPartyApi}${gqlMap[endpoint]}`, {
@@ -274,6 +278,7 @@ export const paginationTweets = async (endpoint: string, userId: number | undefi
         return data;
     };
 
+    // 从不同接口的嵌套结构中定位时间线指令。
     const getInstructions = (data: any) => {
         if (path) {
             let instructions = data;
@@ -306,6 +311,7 @@ export const paginationTweets = async (endpoint: string, userId: number | undefi
     return new Map([...pinnedEntries, ...(gridEntries || moduleItems || entries)].map((entry) => [entry.entryId, entry])).values().toArray();
 };
 
+// 将新版推文对象中的用户和展示字段补回旧格式。
 const hydrateLegacyTweet = (legacy: any, tweet: any) => {
     const userResult = tweet.core?.user_results?.result;
     if (userResult) {
@@ -329,6 +335,7 @@ const hydrateLegacyTweet = (legacy: any, tweet: any) => {
     }
 };
 
+// 从时间线条目中递归收集符合筛选条件的旧格式记录。
 export function gatherLegacyFromData(entries: any[], filterNested?: string[], userId?: number | string) {
     const tweets: any[] = [];
     const contextTweets = new Map<string, any>();

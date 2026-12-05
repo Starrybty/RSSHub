@@ -123,7 +123,7 @@ jobs:
                   pnpm run vitest:workerd
                   pnpm exec wrangler deploy --config wrangler.free.toml --dry-run --outdir "$RUNNER_TEMP/rsshub-worker"
 
-            - name: Verify an RSS response from the Worker
+            - name: Verify the production Worker and its route registry
               if: steps.merge.outputs.candidate
               env:
                   WRANGLER_SEND_METRICS: 'false'
@@ -133,12 +133,16 @@ jobs:
                   pnpm exec wrangler dev --config wrangler.free.toml --local --port 8787                       > "$RUNNER_TEMP/rsshub-worker.log" 2>&1 &
                   worker=$!
                   trap 'kill "$worker" 2>/dev/null || true' EXIT
-                  if ! curl --fail --silent --show-error --max-time 5 --retry 50 --retry-delay 2                       --retry-connrefused http://127.0.0.1:8787/test/1 -o "$RUNNER_TEMP/rsshub-feed.xml"; then
+                  if ! curl --fail --silent --show-error --max-time 5 --retry 50 --retry-delay 2                       --retry-connrefused http://127.0.0.1:8787/healthz -o "$RUNNER_TEMP/rsshub-health.txt"; then
                       cat "$RUNNER_TEMP/rsshub-worker.log"
                       exit 1
                   fi
-                  grep -F '<rss' "$RUNNER_TEMP/rsshub-feed.xml"
-                  grep -F 'Test 1' "$RUNNER_TEMP/rsshub-feed.xml"
+                  grep -Fx 'ok' "$RUNNER_TEMP/rsshub-health.txt"
+                  curl --fail --silent --show-error http://127.0.0.1:8787/api/namespace | jq -e 'has("rsshub") and (has("test") | not)'
+                  for endpoint in /test/1 /api/test; do
+                      status=$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' "http://127.0.0.1:8787$endpoint")
+                      test "$status" = 404
+                  done
 
             - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
               if: steps.merge.outputs.candidate && (github.event_name == 'schedule' || inputs.deploy)
