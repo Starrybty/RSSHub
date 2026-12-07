@@ -21,7 +21,7 @@ const documentMimeTypes = {
     ofd: 'application/octet-stream',
 };
 
-export const handler = async (ctx: Context): Promise<Data> => {
+const handler = async (ctx: Context): Promise<Data> => {
     const { category = 'gzdt' } = ctx.req.param();
     const limit = getRouteLimit(ctx, 30);
 
@@ -46,7 +46,7 @@ export const handler = async (ctx: Context): Promise<Data> => {
 
             const processedItem: DataItem = {
                 title,
-                pubDate: pubDateStr ? parseDate(pubDateStr, 8) : undefined,
+                pubDate: parseDate(pubDateStr, 8),
                 link: linkUrl ? new URL(linkUrl, targetUrl).href : undefined,
                 language,
             };

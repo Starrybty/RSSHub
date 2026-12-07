@@ -33,7 +33,7 @@ async function handler() {
     try {
         await page.route('**/*', (route) => {
             const request = route.request();
-            request.resourceType() === 'document' || request.resourceType() === 'script' ? route.continue() : route.abort();
+            return request.resourceType() === 'document' || request.resourceType() === 'script' ? route.continue() : route.abort();
         });
         await page.goto(baseUrl, {
             waitUntil: 'networkidle',
@@ -58,16 +58,14 @@ async function handler() {
                 };
             })
             .filter((item) => item !== null);
-        const orderedList = list;
-        const entries = orderedList;
         const out = await Promise.all(
-            entries.map((item) => {
+            list.map((item) => {
                 // only follow links on the site itself
                 if (!isOnSite(item.link, 'bupt.edu.cn')) {
                     return item;
                 }
-                return cache.tryGet(item.link!, async () => {
-                    const response = await fetchWithPage(page, item.link!, { timeout: 12000 });
+                return cache.tryGet(item.link, async () => {
+                    const response = await fetchWithPage(page, item.link, { timeout: 12000 });
                     const detail = response.text;
                     const $ = load(detail);
                     $('.v_news_content style').remove();

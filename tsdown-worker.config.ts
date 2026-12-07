@@ -2,7 +2,8 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 
-import { defineConfig, type TsdownPlugin } from 'tsdown';
+import type { TsdownPlugin } from 'tsdown';
+import { defineConfig } from 'tsdown';
 
 // Plugin to automatically resolve .worker.ts files instead of .ts files
 function workerAliasPlugin(): TsdownPlugin {
@@ -101,7 +102,6 @@ export default defineConfig({
         'process.env.NODE_ENV': JSON.stringify('production'),
         'process.env.VERCEL_ENV': JSON.stringify(''),
         'import.meta.dirname': JSON.stringify('/worker'),
-        'import.meta.url': JSON.stringify('file:///worker/index.mjs'),
         // CommonJS compatibility
         __dirname: JSON.stringify('/bundle'),
         __filename: JSON.stringify('/worker/index.mjs'),
@@ -109,18 +109,14 @@ export default defineConfig({
     plugins: [vendorModulesPlugin(), workerAliasPlugin()],
     alias: {
         // External dependencies that need Worker-compatible replacements
-        'node:module': path.resolve('./lib/shims/node-module.ts'),
         'dotenv/config': path.resolve('./lib/shims/dotenv-config.ts'),
         '@sentry/node': path.resolve('./lib/shims/sentry-node.ts'),
         '@honeybadger-io/js': path.resolve('./lib/shims/honeybadger.ts'),
         typescript: path.resolve('./lib/shims/typescript.ts'),
         jsdom: path.resolve('./lib/shims/jsdom.ts'),
+        'pac-proxy-agent': path.resolve('./lib/shims/pac-proxy-agent.ts'),
         'simplecc-wasm': path.resolve('./lib/shims/simplecc-wasm.ts'),
         cifrante: path.join(path.dirname(cifrante), 'cifrante.mjs'),
-        // Routes file with Worker-specific build (match relative import from lib/)
-        '../assets/build/routes.js': path.resolve('./assets/build/routes-worker.js'),
-        // routes.json is only used in test environment, but rolldown still tries to resolve it
-        '../assets/build/routes.json': path.resolve('./assets/build/routes-worker.js'),
     },
     deps: {
         onlyBundle: false,

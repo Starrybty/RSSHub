@@ -7,7 +7,7 @@ import got from '@/utils/got';
 import { getRouteLimit } from '@/utils/route-limit';
 import { parseDate } from '@/utils/time';
 
-export const handler = async (ctx) => {
+const handler = async (ctx) => {
     const { original = 'false' } = ctx.req.param();
     const limit = getRouteLimit(ctx, 15);
 
@@ -52,7 +52,7 @@ export const handler = async (ctx) => {
                 item.title = title;
                 item.description = description;
                 const publishedTime = $$('div.r_time, div.article_top > div.time').first().text();
-                item.pubDate = publishedTime ? parseDate(publishedTime, 'YYYY/M/D HH:mm', 8) : undefined;
+                item.pubDate = parseDate(publishedTime, 'YYYY/M/D HH:mm', 8);
                 item.author = $$('div.author, div.article_author').first().text().trim();
                 item.content = {
                     html: description,

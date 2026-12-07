@@ -26,11 +26,11 @@ const pageType = (href: string) => {
 };
 
 function parseListDate(text: string) {
-    const date = text.match(/\d{4}-\d{2}-\d{2}/)?.[0];
+    const date = /\d{4}-\d{2}-\d{2}/.exec(text)?.[0];
     if (date) {
         return parseDate(date, 'YYYY-MM-DD', 8);
     }
-    const parts = text.match(/(\d{2})\s+(\d{4})\/(\d{2})/);
+    const parts = /(\d{2})\s+(\d{4})\/(\d{2})/.exec(text);
     if (parts) {
         return parseDate(`${parts[2]}-${parts[3]}-${parts[1]}`, 'YYYY-MM-DD', 8);
     }
@@ -45,21 +45,17 @@ async function ProcessList(newsUrl: string, _baseUrl: string, listName: string, 
     const items = $(listName)
         .toArray()
         .flatMap((item): NuaItem[] => {
-            const anchor = $(item).find('a').first();
+            const anchor = $(item).find('a');
             const href = anchor.attr('href');
             if (!href) {
                 return [];
             }
-            const link = new URL(href, newsUrl);
-            if (link.protocol !== 'https:' && link.protocol !== 'http:') {
-                return [];
-            }
             const type = pageType(href);
-            const dateText = $(item).find(listDate).first().text();
+            const dateText = $(item).find(listDate).text();
 
             return [
                 {
-                    link: link.href,
+                    link: new URL(href, newsUrl).href,
                     title: anchor.attr('title') || anchor.text(),
                     pubDate: parseListDate(dateText),
                     type,

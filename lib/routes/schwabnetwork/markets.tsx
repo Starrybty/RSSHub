@@ -2,7 +2,8 @@ import { load } from 'cheerio';
 import { escape } from 'entities/escape';
 import pMap from 'p-map';
 
-import { type Route, ViewType } from '@/types';
+import type { Route } from '@/types';
+import { ViewType } from '@/types';
 import cache from '@/utils/cache';
 import got from '@/utils/got';
 import { parseDate } from '@/utils/time';
@@ -12,7 +13,7 @@ type SourceBlock = { type: string; content?: string; name?: string; data?: Array
 
 function renderBlock(block: SourceBlock) {
     if (block.type === 'text') {
-        return block.content ?? '';
+        return block.content;
     }
     if (block.type === 'videoList') {
         const clips = (block.data ?? [])
@@ -78,13 +79,12 @@ async function handler() {
         }),
         { concurrency: 3 }
     );
-    const uniqueItems = new Map(resolvedItems.map((item) => [item.guid, item])).values().toArray();
 
     const result = {
         title: 'Schwab Network - Markets Overview',
         description: 'Latest news and updates from Schwab Network.',
         link: url,
-        item: uniqueItems,
+        item: resolvedItems,
     };
     return result;
 }

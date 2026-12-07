@@ -36,11 +36,10 @@ function getItem(item: DataItem) {
     if (!item.link?.startsWith(`${baseUrl}/`)) {
         return item;
     }
-    return cache.tryGet(item.link!, async () => {
+    return cache.tryGet(item.link, async () => {
         const response = await ofetch(item.link!);
         const $ = load(response);
         const content = $('.white-scheme > .cms-html.payload-richtext');
-        content.find('script, style').remove();
         item.description =
             content
                 .toArray()

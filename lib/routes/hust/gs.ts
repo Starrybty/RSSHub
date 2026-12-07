@@ -6,7 +6,7 @@ import got from '@/utils/got';
 import { getRouteLimit } from '@/utils/route-limit';
 import { parseDateStrict } from '@/utils/time';
 
-export const handler = async (ctx) => {
+const handler = async (ctx) => {
     const { category = 'xwdt' } = ctx.req.param();
     const limit = getRouteLimit(ctx, 16);
 
@@ -25,7 +25,7 @@ export const handler = async (ctx) => {
 
             const a = $item.find('a');
             const link = a.prop('href');
-            const pubDate = parseDateStrict($item.find('span.time').text().trim(), 'YYYY-MM-DD', 8);
+            const pubDate = parseDateStrict($item.find('span.time').text(), 'YYYY-MM-DD', 8);
 
             return {
                 title: a.text(),

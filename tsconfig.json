@@ -10,8 +10,10 @@
             "@/*": ["./lib/*"]
         },
         "esModuleInterop": true,
+        "allowJs": true,
         "noImplicitAny": false,
         "outDir": "./dist",
+        "tsBuildInfoFile": "./node_modules/.cache/tsconfig.tsbuildinfo",
         "skipLibCheck": true,
         "types": ["node"],
         "noEmit": true,

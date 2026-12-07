@@ -8,7 +8,7 @@ import got from '@/utils/got';
 import { getRouteLimit } from '@/utils/route-limit';
 import { parseDate } from '@/utils/time';
 
-export const handler = async (ctx) => {
+const handler = async (ctx) => {
     const { id = 'RPJQWQYZ' } = ctx.req.param();
     const limit = getRouteLimit(ctx, 30);
 
@@ -54,7 +54,7 @@ export const handler = async (ctx) => {
                     </figure>
                 ) : null
             );
-            const guid = date ? `ncc-cma#${id}#${date}` : image;
+            const guid = `ncc-cma#${id}#${date}`;
 
             return {
                 title: itemTitle,

@@ -52,16 +52,21 @@ async function handler(ctx) {
     const feed = $('div.list > a')
         .toArray()
         .map((item) => new URL($(item).attr('href') ?? '', 'https://news.ebc.net.tw').href);
-    const candidates = feed;
     const items = await pMap(
-        candidates,
+        feed,
         (url) =>
             cache.tryGet(url, async () => {
                 const response = await got(url);
                 const $ = load(response.data);
                 const metadata = $('[type="application/ld+json"]')
                     .toArray()
-                    .flatMap((item) => JSON.parse($(item).text()))
+                    .flatMap((item) =>
+                        JSON.parse(
+                            $(item)
+                                .text()
+                                .replaceAll(/[\r\n\t]/g, ' ')
+                        )
+                    )
                     .find((item) => item['@type'] === 'NewsArticle');
                 // handle image box
                 $('.img_box').each((_, elem) => {

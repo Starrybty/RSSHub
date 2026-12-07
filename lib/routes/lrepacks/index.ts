@@ -11,7 +11,7 @@ import { isValidHost } from '@/utils/valid-host';
 
 import { renderDescription } from './templates/description';
 
-export const handler = async (ctx) => {
+const handler = async (ctx) => {
     const { category = '' } = ctx.req.param();
     if (category && !isValidHost(category)) {
         throw new InvalidParameterError('Invalid category');
@@ -85,11 +85,11 @@ export const handler = async (ctx) => {
                 return {
                     title,
                     description,
-                    pubDate: data?.datePublished ? parseDate(data.datePublished) : undefined,
-                    author: data?.author?.name,
+                    pubDate: parseDate(data.datePublished),
+                    author: data.author.name,
                     content: { text: $$('div.entry-content').text() },
                     image,
-                    updated: data?.dateModified ? parseDate(data.dateModified) : undefined,
+                    updated: parseDate(data.dateModified),
                 };
             });
             const description = item.description + detail.description;

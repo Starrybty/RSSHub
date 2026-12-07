@@ -82,7 +82,7 @@ const fetchEditionData = (paperData: string) =>
     });
 
 const buildTitle = (xy: ArticleItem): string => {
-    let title = xy.title ?? '';
+    let title = xy.title;
     if (xy.guideTitle && /\S/.test(xy.guideTitle)) {
         title = title && /\S/.test(title) ? `${xy.guideTitle} ${title}` : xy.guideTitle;
     }
@@ -103,12 +103,12 @@ const extractAuthor = (xy: ArticleItem): string | undefined => {
             .replaceAll(/\s+/g, ' ')
             .trim();
     }
-    return author || undefined;
+    return author;
 };
 
 const matchPage = (page: PaperPage, req: string): boolean => {
     const trimmed = req.trim();
-    const pageNumMatch = trimmed.match(/^第?(\d{1,2})版?$/);
+    const pageNumMatch = /^第?(\d{1,2})版?$/.exec(trimmed);
     if (!pageNumMatch) {
         return false;
     }
@@ -156,7 +156,7 @@ const parseArticlesFromPages = (pages: PaperPage[]): DataItem[] => {
             }
 
             const title = buildTitle(xy);
-            const isGenericOrMedia = xy.type === '图片' || /^(?:图片|短讯|快讯|广告)$/.test(xy.title?.trim() ?? '');
+            const isGenericOrMedia = xy.type === '图片' || /^(?:图片|短讯|快讯|广告)$/.test(xy.title.trim());
             const signature = isGenericOrMedia ? undefined : buildArticleSignature(title, xy.content);
 
             if (xy.id && seenIds.has(xy.id)) {
@@ -195,7 +195,7 @@ const resolveFeedMetadata = (targetPages: PaperPage[], requestedPage: string | u
     };
 };
 
-export const handler = async (ctx) => {
+const handler = async (ctx) => {
     const requestedPage = ctx.req.param('page');
     const limit = getRouteLimit(ctx, 100);
 

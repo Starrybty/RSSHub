@@ -1,4 +1,5 @@
-import { type CheerioAPI, load } from 'cheerio';
+import type { CheerioAPI } from 'cheerio';
+import { load } from 'cheerio';
 
 import type { Data, DataItem, Route } from '@/types';
 import cache from '@/utils/cache';
@@ -6,7 +7,8 @@ import ofetch from '@/utils/ofetch';
 import { getRouteLimit } from '@/utils/route-limit';
 import { formatDate, parseDate } from '@/utils/time';
 
-import { csvRecords, decodeText, isoDate, type PermitExtra, type Row, warekiMonth } from '../utils';
+import type { PermitExtra, Row } from '../utils';
+import { csvRecords, decodeText, isoDate, warekiMonth } from '../utils';
 
 /**
  * 飲食店営業許可 (food business permits) newly granted in Tokyo wards, from each ward's CC BY open data.
@@ -76,10 +78,7 @@ const pick = (row: Row, cols: readonly string[]): string | null => {
     return null;
 };
 
-const toNumber = (v: string | null): number | null => {
-    const n = v === null ? NaN : Number(v);
-    return Number.isFinite(n) ? n : null;
-};
+const toNumber = (v: string | null): number | null => (v === null ? null : Number(v));
 
 /** 渋谷区 stores dates as text (`2026/8/7`), so the current and previous month (JST) are selected with LIKE and sorted locally. */
 const shibuyaQueryUrl = (now: Temporal.Instant): string => {
@@ -210,7 +209,7 @@ const fetchSource = async (source: Source, limit: number): Promise<Array<DataIte
     return items.slice(0, limit);
 };
 
-export const handler = async (ctx): Promise<Data> => {
+const handler = async (ctx): Promise<Data> => {
     const ward: string | undefined = ctx.req.param('ward');
     const sources: Source[] = ward === undefined ? Object.keys(SOURCES).filter((s) => isSource(s)) : isSource(ward) ? [ward] : [];
     if (sources.length === 0) {

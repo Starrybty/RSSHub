@@ -13,7 +13,7 @@ import { isOnSite } from '@/utils/valid-host';
 
 import { renderDescription } from './templates/description';
 
-export const handler = async (ctx: Context): Promise<Data> => {
+const handler = async (ctx: Context): Promise<Data> => {
     const limit = getRouteLimit(ctx, 24);
 
     const baseUrl = 'https://www.adquan.com';
@@ -71,6 +71,12 @@ export const handler = async (ctx: Context): Promise<Data> => {
                     const $$: CheerioAPI = load(detailResponse);
 
                     const title: string = $$('p.infoTitle_left').text();
+
+                    // detail pages may serve an Aliyun WAF captcha, keep the list item then
+                    if (!title) {
+                        return item;
+                    }
+
                     const description: string | undefined = renderDescription({
                         description: $$('div.articleContent').html() ?? undefined,
                     });

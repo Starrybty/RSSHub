@@ -1,7 +1,7 @@
 import type { Context } from 'hono';
 
 import type { Route } from '@/types';
-import md5 from '@/utils/md5';
+import { md5 } from '@/utils/hash';
 import ofetch from '@/utils/ofetch';
 import { getRouteLimit } from '@/utils/route-limit';
 import { parseDate } from '@/utils/time';
@@ -30,13 +30,10 @@ function sign(urlType: string, params: Record<string, string>) {
     const values = Object.entries(params)
         .filter(([key]) => !key.startsWith('sig'))
         .map(([, value]) => value)
-        // oxlint-disable-next-line unicorn-js/require-array-sort-compare sig requires plain code-unit order, not locale order
+        // sig requires plain code-unit order, not locale order
         .toSorted();
-    const hex = [...md5(`${urlType}${values.join('')}bdaefd747c7d594f${params.sigTime}Tw5AY783H@EU3#XC`)];
-    for (let i = 0; i < hex.length; i += 2) {
-        [hex[i], hex[i + 1]] = [hex[i + 1], hex[i]];
-    }
-    return hex.join('');
+    // swap each pair of hex digits
+    return md5(`${urlType}${values.join('')}bdaefd747c7d594f${params.sigTime}Tw5AY783H@EU3#XC`).replaceAll(/(.)(.)/g, '$2$1');
 }
 
 async function handler(ctx: Context) {
@@ -89,7 +86,7 @@ async function handler(ctx: Context) {
             title: caption.trim() ? caption : media.cover_title || media.recommend_caption,
             description: media.video ? `<video controls preload="metadata" poster="${media.cover_pic}"><source src="${media.video.replace('http:', 'https:')}" type="video/mp4"></video>` : `<img src="${media.cover_pic}">`,
             link: `https://www.meipai.com/media/${media.id}`,
-            pubDate: media.created_at !== undefined && media.created_at !== null ? parseDate(media.created_at, 'X') : undefined,
+            pubDate: parseDate(media.created_at, 'X'),
             author: media.user.screen_name,
             category: (media.caption ?? '')
                 .matchAll(/#([^#]+)#/g)

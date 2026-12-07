@@ -2,7 +2,7 @@ import { randomBytes, randomInt, randomUUID } from 'node:crypto';
 
 import sanitizeHtml from 'sanitize-html';
 
-import md5 from '@/utils/md5';
+import { md5 } from '@/utils/hash';
 import { parseDate } from '@/utils/time';
 
 export const apiRoot = 'https://api-h5.soulapp.cn';
@@ -16,7 +16,7 @@ const device = {
 };
 
 let deviceId: { di: string; sdi: string };
-const getDeviceId = () => (deviceId ??= { di: randomUUID().toUpperCase(), sdi: randomBytes(16).toString('hex') });
+const getDeviceId = () => (deviceId ??= { di: randomUUID().toUpperCase(), sdi: randomBytes(16).toHex() });
 
 const sortByCodeUnit = (a: string, b: string) => {
     if (a < b) {
@@ -51,19 +51,19 @@ const signCs = (timestampSec: number, str1: string, str2: string) => {
         s[3 + 2 * i] = e1[i];
     }
 
-    const m2 = Buffer.from(md5(str1 + e2.toString('hex') + 'kG@yGB9'), 'hex');
+    const m2 = Buffer.from(md5(str1 + e2.toHex() + 'kG@yGB9'), 'hex');
     for (let i = 0; i < 4; i++) {
         s[12 + i] = m2[i];
     }
 
-    Buffer.from(s.subarray(0, 16).toString('hex'), 'latin1').copy(s, 0);
+    Buffer.from(s.subarray(0, 16).toHex(), 'latin1').copy(s, 0);
 
     s[20] = 0x30 + randomInt(0, 10);
     s[21] = 0x30 + randomInt(0, 10);
     s[22] = 0x30 + randomInt(0, 10);
     s[23] = s[22];
 
-    Buffer.from(randomBytes(2).toString('hex'), 'latin1').copy(s, 32);
+    Buffer.from(randomBytes(2).toHex(), 'latin1').copy(s, 32);
 
     return s.toString('latin1');
 };
@@ -131,7 +131,7 @@ export const parsePost = (item) => {
         author: item.signature,
         description: content,
         category: item.innerTags?.map((tag) => `${tag.name} (${tag.tagIdEcpt})`),
-        pubDate: item.createTime === undefined || item.createTime === null ? undefined : parseDate(item.createTime),
+        pubDate: parseDate(item.createTime),
         guid: item.postIdEcpt,
         link: `${shareRoot}?postIdEcpt=${item.postIdEcpt}`,
     };

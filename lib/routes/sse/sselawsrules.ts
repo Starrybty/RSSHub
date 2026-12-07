@@ -7,7 +7,7 @@ import got from '@/utils/got';
 import { getRouteLimit } from '@/utils/route-limit';
 import { parseDate } from '@/utils/time';
 
-export const handler = async (ctx) => {
+const handler = async (ctx) => {
     const { category = 'latest' } = ctx.req.param();
     const limit = getRouteLimit(ctx, 30);
 
@@ -41,7 +41,7 @@ export const handler = async (ctx) => {
                 if (!date || !href || !title) {
                     return [];
                 }
-                return [{ title, pubDate: parseDate(date, 8), link: new URL(href.startsWith('/sse/') ? href.slice(4) : href, rootUrl).href }];
+                return [{ title, pubDate: parseDate(date, 8), link: new URL(href.slice(4), rootUrl).href }];
             })
             .slice(0, limit);
     }

@@ -16,7 +16,7 @@
           deps = pkgs.fetchPnpmDeps {
             pname = "rsshub";
             src = ./.;
-            hash = "sha256-EtogDYm33L5cdX/KlPtVbVhL0BYBwFWxwZ/PQE/KZi4=";
+            hash = "sha256-KmgYWHirzhktyNJj11c+jONOYyM3TdFr8aV8XzXMqEA=";
             fetcherVersion = 4;
           };
         in

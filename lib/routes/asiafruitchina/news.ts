@@ -12,7 +12,7 @@ import { parseDate } from '@/utils/time';
 
 import { renderDescription } from './templates/description';
 
-export const handler = async (ctx: Context): Promise<Data> => {
+const handler = async (ctx: Context): Promise<Data> => {
     const limit = getRouteLimit(ctx, 30);
 
     const baseUrl = 'https://asiafruitchina.net';
@@ -88,7 +88,7 @@ export const handler = async (ctx: Context): Promise<Data> => {
                             .attr('content')
                             ?.split(/,/)
                             .map((c) => c.trim()) ?? [];
-                    const authors: DataItem['author'] = $$('span.author').first().text();
+                    const authors: DataItem['author'] = $$('span.author').text();
 
                     let processedItem: DataItem = {
                         title,

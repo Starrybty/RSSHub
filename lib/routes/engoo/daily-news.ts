@@ -28,7 +28,7 @@ function renderText(text) {
 }
 
 function getItem(header) {
-    const encodedId = Buffer.from(header.master_id.replaceAll('-', ''), 'hex').toString('base64url');
+    const encodedId = Buffer.from(header.master_id.replaceAll('-', ''), 'hex').toBase64({ alphabet: 'base64url', omitPadding: true });
     const slug = header.title_text.text
         .toLowerCase()
         .replaceAll(/[^a-z0-9]+/g, '-')
@@ -45,7 +45,7 @@ function getItem(header) {
         return {
             title: header.title_text.text,
             link,
-            description: `${header.image?.url ? `<img src="${escapeAttribute(header.image.url)}">` : ''}${description}`,
+            description: `<img src="${escapeAttribute(header.image.url)}">${description}`,
             pubDate: parseDate(header.first_published_at),
             updated: parseDate(header.updated_at),
             author:

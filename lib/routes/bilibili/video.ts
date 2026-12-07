@@ -6,9 +6,11 @@ import type { Route } from '@/types';
 import { ViewType } from '@/types';
 import got from '@/utils/got';
 import logger from '@/utils/logger';
-import { getPlaywrightPage, type Page } from '@/utils/playwright';
+import type { Page } from '@/utils/playwright';
+import { getPlaywrightPage } from '@/utils/playwright';
 import { parseDate, parseDuration } from '@/utils/time';
 
+import type { BilibiliWebDynamicResponse, Item2 } from './api-interface';
 import cache from './cache';
 import utils, { getVideoUrl } from './utils';
 
@@ -74,6 +76,9 @@ interface ArchiveItem {
 type BrowserResponse = Awaited<ReturnType<Page['waitForResponse']>>;
 
 const videoListApiPath = '/x/space/wbi/arc/search';
+const riskControlCode = -352;
+const videoListApiAttempts = 3;
+const pinnedPostTag = '置顶';
 const allowedBrowserRequestTypes = new Set(['document', 'script', 'xhr', 'fetch', 'image', 'font', 'stylesheet', 'other']);
 // A Worker's remote browser session runs out of memory after about 30 seconds on a page stuck in
 // Bilibili's risk control, so give up before that and return an error RSSHub can report.
@@ -157,15 +162,12 @@ async function applyCookie(page: Page, cookie: string) {
     }
 }
 
-async function fetchVideoListFromApi(uid: string): Promise<VideoListData> {
-    // The API takes a visitor cookie instead of the w_webid from the space page, which now sits
-    // behind a 412 proof-of-work challenge for plain requests.
-    const cookie = cache.getConfiguredCookie() ?? (await cache.getVisitorCookie());
-    const wbiVerifyString = await cache.getWbiVerifyString();
-    const dmImgList = utils.getDmImgList();
-    const dmImgInter = utils.getDmImgInter();
-
-    const params = utils.addWbiVerifyInfo(utils.addDmVerifyInfoWithInter(`mid=${uid}&ps=30&tid=0&pn=1&keyword=&order=pubdate&platform=web&web_location=1550101&order_avoided=true`, dmImgList, dmImgInter), wbiVerifyString);
+async function requestVideoList(uid: string, cookie: string, wbiVerifyString: string): Promise<VideoListResponse> {
+    // A fresh dm_img_* fingerprint and wts on every call, so each attempt carries a new signature
+    const params = utils.addWbiVerifyInfo(
+        utils.addDmVerifyInfoWithInter(`mid=${uid}&ps=30&tid=0&pn=1&keyword=&order=pubdate&platform=web&web_location=1550101&order_avoided=true`, utils.getDmImgList(), utils.getDmImgInter()),
+        wbiVerifyString
+    );
     const response = await got(`https://api.bilibili.com${videoListApiPath}?${params}`, {
         headers: {
             Referer: `https://space.bilibili.com/${uid}`,
@@ -173,13 +175,89 @@ async function fetchVideoListFromApi(uid: string): Promise<VideoListData> {
             Cookie: cookie,
         },
     });
-    const data = response.data;
+    return response.data;
+}
+
+// From Cloudflare Workers, the risk control of the video list API rejects requests one by one with
+// -352 and lets roughly a third through, so a newly signed request often passes. The cookie stays
+// the same: the endpoints that make a new visitor cookie answer Workers with a 412.
+async function requestVideoListWithRetry(uid: string, cookie: string, wbiVerifyString: string, attempt = 1): Promise<VideoListResponse> {
+    const data = await requestVideoList(uid, cookie, wbiVerifyString);
+    if (data.code !== riskControlCode || attempt >= videoListApiAttempts) {
+        if (attempt > 1) {
+            logger.info(`[bilibili/video] video list API answered code ${data.code ?? 0} on attempt ${attempt}`);
+        }
+        return data;
+    }
+
+    return requestVideoListWithRetry(uid, cookie, wbiVerifyString, attempt + 1);
+}
+
+async function fetchVideoListFromApi(uid: string): Promise<VideoListData> {
+    // The API takes a visitor cookie instead of the w_webid from the space page, which now sits
+    // behind a 412 proof-of-work challenge for plain requests.
+    const cookie = cache.getConfiguredCookie() ?? (await cache.getVisitorCookie());
+    const wbiVerifyString = await cache.getWbiVerifyString();
+
+    const data = await requestVideoListWithRetry(uid, cookie, wbiVerifyString);
     if (data.code) {
         logger.error(JSON.stringify(data.data));
         throw new Error(`Got error code ${data.code} while fetching: ${data.message}`);
     }
 
+    if (!data.data) {
+        throw new Error('Bilibili video list response does not contain video list data');
+    }
+
     return data.data;
+}
+
+// Skips the pinned post: it can be years old, and the feed would gain and lose it each time the route
+// switches between the dynamic feed and the video list API.
+const toVideoItem = (post: Item2): VideoItem | undefined => {
+    const author = post.modules.module_author;
+    const archive = post.modules.module_dynamic?.major?.archive;
+    if (post.type !== 'DYNAMIC_TYPE_AV' || !archive || !author?.pub_ts || post.modules.module_tag?.text === pinnedPostTag) {
+        return;
+    }
+
+    return {
+        aid: Number(archive.aid),
+        author: author.name,
+        bvid: archive.bvid,
+        comment: post.modules.module_stat?.comment?.count,
+        created: author.pub_ts,
+        description: archive.desc ?? '',
+        length: archive.duration_text ?? '',
+        pic: archive.cover,
+        title: archive.title,
+    };
+};
+
+// The uploads among the newest posts of the space's dynamic feed, where each upload is a post. Only
+// the first page is read, so it lists fewer uploads than the video list API, but the feed API needs
+// no WBI signature and its risk control lets Cloudflare Workers through at any hour, while the video
+// list API turns away almost every request from them from about 1 a.m. to 9 a.m. China time.
+async function fetchVideoListFromDynamicFeed(uid: string): Promise<VideoListData> {
+    const cookie = cache.getConfiguredCookie() ?? (await cache.getVisitorCookie());
+    const params = utils.addDmVerifyInfo(`offset=&host_mid=${uid}&platform=web&features=itemOpusStyle,listOnlyfans,opusBigCover,onlyfansVote`, utils.getDmImgList());
+    const response = await got(`https://api.bilibili.com/x/polymer/web-dynamic/v1/feed/space?${params}`, {
+        headers: {
+            Referer: `https://space.bilibili.com/${uid}/`,
+            Cookie: cookie,
+        },
+    });
+    const data: BilibiliWebDynamicResponse = response.data;
+    if (data.code) {
+        throw new Error(`Got error code ${data.code} while fetching the dynamic feed: ${data.message}`);
+    }
+
+    const vlist = (data.data?.items ?? []).map((post) => toVideoItem(post)).filter((item) => item !== undefined);
+    if (vlist.length === 0) {
+        throw new Error('The first page of the dynamic feed has no uploads');
+    }
+
+    return { list: { vlist } };
 }
 
 // The uploads as the space page's search lists them, newest first. It needs no WBI signature, and
@@ -231,7 +309,7 @@ async function fetchVideoListFromBrowser(uid: string): Promise<VideoListData> {
 
             await page.route('**/*', (route) => {
                 const request = route.request();
-                allowedBrowserRequestTypes.has(request.resourceType()) ? route.continue() : route.abort();
+                return allowedBrowserRequestTypes.has(request.resourceType()) ? route.continue() : route.abort();
             });
         },
         gotoConfig: { waitUntil: 'domcontentloaded' },
@@ -259,7 +337,13 @@ async function getVideoList(uid: string): Promise<VideoListData> {
     try {
         return await fetchVideoListFromApi(uid);
     } catch (error) {
-        logger.warn(`[bilibili/video] video list API failed, trying the upload search: ${error}`);
+        logger.warn(`[bilibili/video] video list API failed, trying the dynamic feed: ${error}`);
+    }
+
+    try {
+        return await fetchVideoListFromDynamicFeed(uid);
+    } catch (error) {
+        logger.warn(`[bilibili/video] dynamic feed failed, trying the upload search: ${error}`);
     }
 
     try {

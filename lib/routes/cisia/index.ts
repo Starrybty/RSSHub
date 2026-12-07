@@ -30,7 +30,7 @@ async function getResponse(url: string, cookieJar: CookieJar) {
     return response.data;
 }
 
-export const handler = async (ctx) => {
+const handler = async (ctx) => {
     const { id = '9' } = ctx.req.param();
     const limit = getRouteLimit(ctx, 20);
 
@@ -87,7 +87,7 @@ export const handler = async (ctx) => {
 
                 const $$ = load(detailResponse);
 
-                const title = $$('div.TextTitle > h6').text() || item.title;
+                const title = $$('div.TextTitle > h6').text();
                 const description = $$('div.NewsText').html();
                 const pubDate = $$('div.shar')
                     .text()

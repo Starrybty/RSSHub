@@ -55,8 +55,8 @@ export const route: Route = {
             return response.data?.data || [];
         };
 
-        let rawItems: ExhibitItem[] = [];
-        let titleTag = '';
+        let rawItems: ExhibitItem[];
+        let titleTag: string;
 
         if (type === 'PAST' || type === 'PRESENT') {
             // if user specified the type with past or present
@@ -129,7 +129,6 @@ export const route: Route = {
                         .children('div')
                         .filter((_, element) => $(element).children('a.site-link').length > 0)
                         .remove();
-                    content.find('script').remove();
                     const documentBase = new URL($('base').attr('href') || itemLink, itemLink).href;
                     content.find('[src], [href]').each((_, element) => {
                         for (const attribute of ['src', 'href']) {

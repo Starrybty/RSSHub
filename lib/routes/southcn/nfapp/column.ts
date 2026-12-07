@@ -4,8 +4,8 @@ import type { Route } from '@/types';
 import got from '@/utils/got';
 import { parseDate } from '@/utils/time';
 
-import { renderDescription } from '../templates/description';
-import { type ArticleSource, parseArticle } from './utils';
+import type { ArticleSource } from './utils';
+import { parseArticle } from './utils';
 
 export const route: Route = {
     path: '/nfapp/column/:column?',
@@ -53,13 +53,9 @@ async function handler(ctx) {
         .map((item) => ({
             item: {
                 title: item.title,
-                category: item.columnName ? [item.columnName] : undefined,
-                description: renderDescription({
-                    thumb: item.picMiddle,
-                    description: item.summary === '详见内文' ? '' : item.summary,
-                }),
-                pubDate: item.releaseTime ? parseDate(item.releaseTime, 'YYYY-MM-DD HH:mm:ss', 8) : undefined,
-                updated: item.updateTime ? parseDate(item.updateTime, 'YYYY-MM-DD HH:mm:ss', 8) : undefined,
+                category: [item.columnName],
+                pubDate: parseDate(item.releaseTime, 'YYYY-MM-DD HH:mm:ss', 8),
+                updated: parseDate(item.updateTime, 'YYYY-MM-DD HH:mm:ss', 8),
                 link: item.shareUrl,
             },
             articleId: item.articleId,

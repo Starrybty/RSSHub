@@ -6,7 +6,7 @@ import got from '@/utils/got';
 import { getRouteLimit } from '@/utils/route-limit';
 import { parseDate } from '@/utils/time';
 
-export const handler = async (ctx) => {
+const handler = async (ctx) => {
     const { category = 'xwdt' } = ctx.req.param();
     const limit = getRouteLimit(ctx, 20);
 
@@ -37,8 +37,13 @@ export const handler = async (ctx) => {
         });
 
     items = await Promise.all(
-        items.map((item) =>
-            cache.tryGet(item.link!, async () => {
+        items.map((item) => {
+            // some entries link straight to pdf or docx attachments, keep the list item for those
+            if (!item.link!.endsWith('.html')) {
+                return item;
+            }
+
+            return cache.tryGet(item.link!, async () => {
                 const { data: detailResponse } = await got(item.link);
 
                 const $$ = load(detailResponse);
@@ -60,8 +65,8 @@ export const handler = async (ctx) => {
                 item.language = language;
 
                 return item;
-            })
-        )
+            });
+        })
     );
 
     const author = $('title').text();

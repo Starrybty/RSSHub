@@ -23,7 +23,7 @@ function getEnclosureType(filePath: string) {
     return extension && isEnclosureExtension(extension) ? enclosureTypes[extension] : 'application/octet-stream';
 }
 
-export const handler = async (ctx) => {
+const handler = async (ctx) => {
     const { id = 'c101972' } = ctx.req.param();
     const limit = getRouteLimit(ctx, 50);
 
@@ -57,14 +57,13 @@ export const handler = async (ctx) => {
 
     const items = response.data.results.slice(0, limit).map((item) => {
         const title = item.title;
-        const date = item.publishedTime !== undefined && item.publishedTime !== null ? parseDate(item.publishedTime) : undefined;
         const description = item.contentHtml;
         const enclosure = item.resList?.[0] ?? undefined;
 
         return {
             title,
             description,
-            pubDate: date,
+            pubDate: parseDate(item.publishedTime),
             link: item.url,
             category: [item.channelName],
             content: {

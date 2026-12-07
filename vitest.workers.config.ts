@@ -3,7 +3,8 @@ import path from 'node:path';
 
 import { cloudflareTest } from '@cloudflare/vitest-plugin';
 import tsconfigPaths from 'vite-tsconfig-paths';
-import { defineConfig, type Plugin } from 'vitest/config';
+import type { Plugin } from 'vitest/config';
+import { defineConfig } from 'vitest/config';
 
 // Resolve .worker.ts files instead of .ts files, same as tsdown-worker.config.ts
 function workerAliasPlugin(): Plugin {
@@ -55,8 +56,8 @@ export default defineConfig({
     plugins: [
         cloudflareTest({
             miniflare: {
-                compatibilityDate: '2026-09-01',
-                compatibilityFlags: ['global_fetch_strictly_public', 'temporal'],
+                compatibilityDate: '2026-12-01',
+                compatibilityFlags: ['global_fetch_strictly_public'],
                 kvNamespaces: ['CACHE'],
                 modulesRules: [{ type: 'CompiledWasm', include: ['**/*.wasm'] }],
             },

@@ -14,7 +14,7 @@ import { isValidHost } from '@/utils/valid-host';
 
 import { renderDescription } from './templates/description';
 
-export const handler = async (ctx: Context): Promise<Data> => {
+const handler = async (ctx: Context): Promise<Data> => {
     const { category = 'newslists', id } = ctx.req.param();
     if (!isValidHost(category)) {
         throw new InvalidParameterError('Invalid category');
@@ -87,7 +87,7 @@ export const handler = async (ctx: Context): Promise<Data> => {
                     });
                     const pubDateStr: string | undefined = detailResponse.match(/var\stime\s=\s"(.*?)";/)?.[1];
                     const categoryEls: Element[] = $$('div.entity_tag span a').toArray();
-                    const categories: string[] = [...new Set([...categoryEls.map((el) => $$(el).text()), ...(item.category ?? [])].filter(Boolean))];
+                    const categories: string[] = [...new Set([...categoryEls.map((el) => $$(el).text()), ...[item.category ?? []].flat()].filter(Boolean))];
                     const upDatedStr: string | undefined = pubDateStr;
 
                     const processedItem: DataItem = {
@@ -115,7 +115,7 @@ export const handler = async (ctx: Context): Promise<Data> => {
     ).filter((_): _ is DataItem => true);
 
     const author = '10000万联网';
-    const title: string = $('h2').first().text() || $('title').text();
+    const title: string = $('h2').text();
     const logoSrc: string | undefined = $('a.navbar-brand img').attr('src');
 
     return {
